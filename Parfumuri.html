@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Boutique Parfumuri - Magazin Online</title>
+<style>
+body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:#f4f4f4; }
+header { background:#111; color:#fff; padding:20px 10px; text-align:center; }
+header h1 { margin:0; font-size:24px; }
+.container { max-width:700px; margin:20px auto; padding:0 10px; }
+.carousel { position:relative; overflow:hidden; border-radius:16px; }
+.slider { display:flex; transition:transform 0.7s ease; }
+.card { min-width:100%; position:relative; cursor:pointer; overflow:hidden; border-radius:16px; }
+.card img { width:100%; display:block; border-radius:16px; transition:transform 0.5s ease; }
+.card:hover img { transform:scale(1.05); }
+.card-body { position:absolute; bottom:10px; left:10px; background:rgba(0,0,0,0.6); color:#fff; padding:10px 14px; border-radius:10px; }
+.card-body h3 { margin:0; font-size:17px; }
+.card-body p { margin:0; font-size:14px; }
+.dots { text-align:center; margin-top:10px; }
+.dot { display:inline-block; width:12px; height:12px; margin:0 5px; background:#ccc; border-radius:50%; cursor:pointer; transition:0.3s; }
+.dot.active { background:#111; transform:scale(1.2); }
+form { background:#fff; border-radius:16px; padding:20px; margin-top:20px; box-shadow:0 6px 18px rgba(0,0,0,0.15); }
+label { display:block; margin-top:12px; font-weight:bold; font-size:15px; }
+input, select { width:100%; padding:10px; margin-top:6px; border-radius:10px; border:1px solid #ccc; font-size:15px; }
+button.checkout { margin-top:15px; width:100%; padding:12px; background:#111; color:#fff; font-weight:bold; border:none; border-radius:12px; font-size:17px; cursor:pointer; transition:0.3s; animation: pulse 2s infinite; }
+button.checkout:hover { background:#333; }
+@keyframes pulse { 0% { transform:scale(1); } 50% { transform:scale(1.03); } 100% { transform:scale(1); } }
+</style>
+</head>
+<body>
+
+<header><h1>Boutique Parfumuri</h1></header>
+
+<div class="container">
+<div class="carousel">
+  <div class="slider" id="slider"></div>
+  <div class="dots" id="dots"></div>
+</div>
+
+<form id="checkout-form">
+<label for="name">Nume complet</label>
+<input type="text" id="name" placeholder="Ex: Ion Popescu" required>
+
+<label for="address">Adresă</label>
+<input type="text" id="address" placeholder="Strada, nr, oraș, cod poștal" required>
+
+<label for="phone">Număr de telefon</label>
+<input type="tel" id="phone" placeholder="Ex: 0712345678" required>
+
+<label for="perfume-select">Parfum ales</label>
+<select id="perfume-select" required></select>
+
+<button type="submit" class="checkout">Plătește cu cardul</button>
+</form>
+</div>
+
+<script src="https://js.stripe.com/v3/"></script>
+<script>
+const stripe = Stripe("pk_test_51N6c4b*********"); // cheia publică Stripe test
+
+const perfumes=[
+{name:"Dior Sauvage", brand:"Dior", price:"200 RON", img:"https://www.dior.com/couture/var/dior/storage/images/horizon/fragrance/men/sauvage/sauvage-eau-de-parfum/1200004-1-fre-FR/Sauvage-Eau-de-Parfum.jpg"},
+{name:"J'adore", brand:"Dior", price:"200 RON", img:"https://www.dior.com/couture/var/dior/storage/images/horizon/fragrance/women/j-adore/jadore-eau-de-parfum/1200012-1-fre-FR/J-adore-Eau-de-Parfum.jpg"},
+{name:"Emporio Armani Stronger", brand:"Armani", price:"200 RON", img:"https://www.giorgioarmanibeauty.com/media/catalog/product/cache/3c7c40f08c295ccda12e8f10a0a5c9f5/s/t/stronger-with-you_100ml.png"},
+{name:"Acqua di Gioia", brand:"Armani", price:"200 RON", img:"https://www.giorgioarmanibeauty.com/media/catalog/product/cache/3c7c40f08c295ccda12e8f10a0a5c9f5/a/c/acqua-di-gioia_100ml.png"},
+{name:"Tom Ford Black Orchid", brand:"Tom Ford", price:"200 RON", img:"https://www.tomford.com/media/catalog/product/cache/2/image/800x/9df78eab33525d08d6e5fb8d27136e95/b/l/black-orchid.jpg"},
+{name:"Tom Ford Neroli Portofino", brand:"Tom Ford", price:"200 RON", img:"https://www.tomford.com/media/catalog/product/cache/2/image/800x/9df78eab33525d08d6e5fb8d27136e95/n/e/neroli-portofino.jpg"},
+{name:"Paco Rabanne 1 Million", brand:"Paco Rabanne", price:"200 RON", img:"https://www.pacorabanne.com/media/catalog/product/cache/1/image/1000x1000/9df78eab33525d08d6e5fb8d27136e95/1/m/1million.jpg"},
+{name:"Lady Million", brand:"Paco Rabanne", price:"200 RON", img:"https://www.pacorabanne.com/media/catalog/product/cache/1/image/1000x1000/9df78eab33525d08d6e5fb8d27136e95/l/a/lady-million.jpg"}
+];
+
+const slider=document.getElementById('slider');
+const dotsContainer=document.getElementById('dots');
+const perfumeSelect=document.getElementById('perfume-select');
+let currentIndex=0;
+
+// Populare slider, select și dots
+perfumes.forEach((p,i)=>{
+  const card=document.createElement('div'); card.className='card';
+  card.innerHTML=`<img src="${p.img}"><div class="card-body"><h3>${p.name}</h3><p>${p.brand}</p><p>${p.price}</p></div>`;
+  slider.appendChild(card);
+  // dots
+  const dot=document.createElement('span'); dot.className='dot'; if(i===0) dot.classList.add('active');
+  dot.addEventListener('click',()=>{currentIndex=i; updateSlider();});
+  dotsContainer.appendChild(dot);
+  // select
+  const option=document.createElement('option'); option.value=p.name; option.textContent=`${p.name} - ${p.price}`;
+  perfumeSelect.appendChild(option);
+});
+
+const dots=document.querySelectorAll('.dot');
+
+// Auto slider
+setInterval(()=>{ currentIndex=(currentIndex+1)%perfumes.length; updateSlider(); },4000);
+
+function updateSlider(){
+  slider.style.transform=`translateX(-${currentIndex*100}%)`;
+  dots.forEach(d=>d.classList.remove('active'));
+  dots[currentIndex].classList.add('active');
+  perfumeSelect.value=perfumes[currentIndex].name;
+}
+
+// Stripe Checkout
+document.getElementById('checkout-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=document.getElementById('name').value;
+  const address=document.getElementById('address').value;
+  const phone=document.getElementById('phone').value;
+  const perfume=document.getElementById('perfume-select').value;
+  if(!name || !address || !phone || !perfume){ alert('Completează toate câmpurile!'); return; }
+  fetch('http://localhost:4242/create-checkout-session',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({name,address,phone,perfume})
+  }).then(res=>res.json())
+    .then(session=>stripe.redirectToCheckout({sessionId:session.id}))
+    .catch(err=>{console.error(err); alert('Eroare la plată');});
+});
+</script>
+
+</body>
+</html>
